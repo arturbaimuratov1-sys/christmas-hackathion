@@ -1,21 +1,26 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Подарочная почта · Конверт</title><link rel="stylesheet" href="/static/style.css">
-<header><a class="brand" href="/"><i aria-hidden="true">✉</i>Конверт</a></header><main class="gift-main">
-{% if mode=="private" %}<article><h1>Личное письмо</h1><p>Открыть его может только получатель подарка. Проверьте, под каким аккаунтом вы вошли.</p><a href="/">Мой аккаунт</a></article>
+<!doctype html><html lang="{{ language() }}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ t('Подарочная почта · Конверт') }}</title><link rel="stylesheet" href="/static/vendor/daisyui-5.8.3/collapse.css"><link rel="stylesheet" href="/static/style.css">
+<header><a class="brand" href="/"><i aria-hidden="true">✉</i>{{ t('Конверт') }}</a>{% include 'settings.html' %}</header><main class="gift-main">
+{% for f in get_flashed_messages() %}<p role="alert">{{t(f)}}</p>{% endfor %}
+{% if mode=="private" %}<article><h1>{{ t('Личное письмо') }}</h1><p>{{ t('Открыть его может только получатель подарка. Проверьте, под каким аккаунтом вы вошли.') }}</p><a href="/">{{ t('Мой аккаунт') }}</a></article>
 {% elif mode=="letter" %}
-<article class="gift-letter"><aside>Почта Тайного Санты</aside><h1>Письмо к подарку</h1><p class="handwritten">{{tag.letter}}</p>
-{% if pair.received %}<strong>Подарок у вас ✓</strong>{% else %}<form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><button>Подарок у меня</button></form>{% endif %}</article>
-<a class="back" href="/g/{{pair.game}}">← В игру</a>
+{% include 'riddle.html' %}<article class="gift-letter"><aside>{{ t('Почта Тайного Санты') }}</aside><h1>{{ t('Письмо к подарку') }}</h1><p class="handwritten">{{tag.letter}}</p>
+{% if pair.received %}<strong>{{ t('Подарок у вас ✓') }}</strong>{% else %}<form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><button>{{ t('Подарок у меня') }}</button></form>{% endif %}</article>{% include 'thank_card.html' %}
+<a class="back" href="/g/{{pair.game}}">{{ t('← В игру') }}</a>
 {% else %}
-<a class="back" href="/g/{{pair.game}}">← В игру</a>
-{% for f in get_flashed_messages() %}<p role="alert">{{f}}</p>{% endfor %}
-{% if tag %}<article class="print-tag"><div><aside>От Тайного Санты</aside>{% include 'parcel_stars.html' %}<h2>{{mark.name}}</h2><p>Совпало созвездие? Открой письмо по QR-коду.</p></div><img src="{{qr}}" alt="QR-код личного письма"></article>
+<a class="back" href="/g/{{pair.game}}">{{ t('← В игру') }}</a>
+{% for f in get_flashed_messages() %}<p role="alert">{{t(f)}}</p>{% endfor %}
+{% if tag %}<article class="print-tag"><div><aside>{{ t('От Тайного Санты') }}</aside>{% include 'parcel_stars.html' %}<h2>{{t(mark.name)}}</h2><p>{{ t('Совпало созвездие? Открой письмо по QR-коду.') }}</p></div><img src="{{qr}}" alt="{{ t('QR-код личного письма') }}"></article>
 {% if request.args.get('show') == '1' %}
-<a class="back" href="{{url_for('gift_tag',gid=pair.game)}}">← К письму</a>
+<a class="back" href="{{url_for('gift_tag',gid=pair.game)}}">{{ t('← К письму') }}</a>
 {% else %}
-<div class="print-actions"><a href="{{url_for('gift_tag',gid=pair.game,show=1)}}">Показать только бирку</a><button onclick="window.print()">Напечатать бирку</button><a href="{{address}}">Ссылка на письмо</a></div>
-<h3 data-delivery="{{url_for('delivery',gid=pair.game)}}">{{'Ваш подарок получен' if pair.received else 'Ожидает вручения'}}</h3><script defer src="/static/delivery.js"></script>
+<div class="print-actions"><a href="{{url_for('gift_tag',gid=pair.game,show=1)}}">{{ t('Показать только бирку') }}</a><button onclick="window.print()">{{ t('Напечатать бирку') }}</button><a href="{{address}}">{{ t('Ссылка на письмо') }}</a></div>
+<h3 data-done="{{ t('Ваш подарок получен ✓') }}" data-delivery="{{url_for('delivery',gid=pair.game)}}">{{t('Ваш подарок получен') if pair.received else t('Ожидает вручения')}}</h3><script defer src="/static/delivery.js"></script>
 {% endif %}{% endif %}
-{% if not tag or request.args.get("show") != "1" %}<article class="letter-editor"><aside>Кому · {{recipient}}</aside><h2>{{'Изменить письмо' if tag else 'Подготовить подарок'}}</h2>
-<form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label>Личное письмо получателю<textarea name="letter" rows="5" maxlength="1200" required placeholder="Почему вы выбрали этот подарок?">{{tag.letter if tag else ''}}</textarea></label><button>{{'Сохранить изменения' if tag else 'Создать бирку с QR-кодом'}}</button></form></article>{% endif %}
-{% endif %}</main></html>
+{% if not tag or request.args.get("show") != "1" %}{% include "thank_card.html" %}<article class="letter-editor"><aside>{{ t('Кому ·') }} {{recipient}}</aside><h2>{{t('Изменить письмо') if tag else t('Подготовить подарок')}}</h2>
+<form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label>{{ t('Личное письмо получателю') }}<textarea name="letter" rows="5" maxlength="1200" required placeholder="{{ t('Почему вы выбрали этот подарок?') }}">{{tag.letter if tag else ''}}</textarea></label>
+<details class="collapse collapse-arrow riddle-editor" {% if clue %}open{% endif %}>
+<summary class="collapse-title">{{ t('Добавить загадку перед распаковкой') }}</summary>
+<div class="collapse-content"><label>{{ t('Подсказка') }}<input name="riddle" maxlength="240" placeholder="{{ t('Лес помещается между моими страницами…') }}" value="{{clue.riddle if clue else ''}}"></label><label>{{ t('Разгадка') }}<input name="solution" maxlength="120" placeholder="{{ t('Скетчбук') }}" value="{{clue.solution if clue else ''}}"></label></div></details>
+<button>{{t('Сохранить изменения') if tag else t('Создать бирку с QR-кодом')}}</button></form></article>{% endif %}
+{% endif %}</main><script defer src="/static/atmosphere.js"></script></html>

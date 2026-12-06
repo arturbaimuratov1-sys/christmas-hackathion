@@ -70,7 +70,7 @@ class Exchange(unittest.TestCase):
             with client.session_transaction() as s:
                 data["csrf"]=s["csrf"]
             return client.post(path,data=data,follow_redirects=True)
-        card=submit(a,"/g/1/tag",letter="Private winter note")
+        card=submit(a,"/g/1/tag",letter="Private winter note",riddle="Many pages?",solution="Book")
         self.assertEqual(card.status_code,200)
         self.assertIn(b"data:image/png;base64,",card.data)
         def my_mark(client):
@@ -94,8 +94,17 @@ class Exchange(unittest.TestCase):
         self.assertEqual(guest.get(letter_path).status_code,302)
         opened=submit(guest,"/do/login",email=f"p{p.receiver-1}@example.com",password="password1")
         self.assertIn(b"Private winter note",opened.data)
+        self.assertIn(b"Many pages?",opened.data)
+        self.assertEqual(submit(guest,letter_path,send="thanks",stamp="Первый снег",note="Thanks!").status_code,403)
         self.assertFalse(a.get("/g/1/delivery").json["received"])
         submit(guest,letter_path)
+        thank=submit(guest,letter_path,send="thanks",stamp="Первый снег",note="Thanks for the sketchbook!")
+        self.assertIn(b"Thanks for the sketchbook!",thank.data)
+        submit(guest,letter_path,send="thanks",stamp="Первый снег",note="Duplicate!")
+        self.assertIn(b"Thanks for the sketchbook!",a.get("/g/1/tag").data)
+        self.assertNotIn(b"Duplicate!",a.get("/g/1/tag").data)
+        self.assertNotIn(b"Thanks for the sketchbook!",a.get("/g/1/tag?show=1").data)
+        self.assertNotIn(b"Thanks for the sketchbook!",third.get("/g/1/chats").data)
         submit(guest,letter_path)
         self.assertEqual(a.get("/g/1/tree/counts").json,{"lit":1,"total":3})
         for client in clients[:3]: post(client,"received",gid=1)

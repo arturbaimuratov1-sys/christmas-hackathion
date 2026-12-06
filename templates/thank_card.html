@@ -1,0 +1,18 @@
+{% set symbols={'Северное сияние':'≋','Первый снег':'❄','Полярная звезда':'✦'} %}
+{% if card %}
+<article class="souvenir souvenir-{{{'Северное сияние':0,'Первый снег':1,'Полярная звезда':2}[card.stamp]}}">
+  <span class="souvenir-stamp" aria-hidden="true">{{symbols[card.stamp]}}</span>
+  <aside>{{t('Ваша открытка отправлена') if mode=='letter' else t('Вам от получателя')}}</aside>
+  <h2>{{t(card.stamp)}}</h2><p class="handwritten">{{card.body}}</p>
+</article>
+{% elif mode=='letter' and pair.received %}
+<article class="souvenir-compose"><aside>{{ t('Обратная почта') }}</aside><h2>{{ t('Открытка для Санты') }}</h2>
+<form method="post">
+<input type="hidden" name="csrf" value="{{session.csrf}}"><input type="hidden" name="send" value="thanks">
+<fieldset><legend>{{ t('Выберите марку') }}</legend><div class="stamp-rack">
+{% for stamp in stamps %}<label><input required type="radio" name="stamp" value="{{stamp}}" {% if loop.first %}checked{% endif %}><span class="stamp-face stamp-{{loop.index0}}" aria-hidden="true">{{symbols[stamp]}}</span><span>{{t(stamp)}}</span></label>{% endfor %}
+</div></fieldset>
+<label>{{ t('Что особенно понравилось?') }}<textarea name="note" maxlength="500" rows="3" required></textarea></label>
+<button>{{ t('Отправить открытку') }}</button>
+</form></article>
+{% endif %}

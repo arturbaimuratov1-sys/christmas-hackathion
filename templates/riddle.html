@@ -1,0 +1,6 @@
+{% if clue %}
+<article class="riddle-card"><aside>{{ t('До распаковки') }}</aside><h2>{{ t('Что в коробке?') }}</h2><p>{{clue.riddle}}</p>
+<form data-guess data-correct="{{ t('Угадали! Пора открывать подарок.') }}" data-retry="{{ t('Санта записал другой ответ. Попробуйте ещё раз или откройте разгадку.') }}" hidden><label>{{ t('Ваша догадка') }}<input name="guess" required maxlength="120" autocomplete="off"></label><button>{{ t('Проверить догадку') }}</button><span role="status"></span></form>
+<details class="collapse collapse-arrow"><summary class="collapse-title">{{ t('Узнать ответ Санты') }}</summary><div class="collapse-content" data-solution>{{clue.solution}}</div></details></article>
+<script defer src="/static/riddle.js"></script>
+{% endif %}

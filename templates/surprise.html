@@ -1,39 +1,39 @@
 <section class="postcard" aria-labelledby="hint-heading">
   <div class="postcard-heading">
     <div>
-      <aside>Письмо моему Санте</aside>
-      <h2 id="hint-heading">Хочу сюрприз</h2>
+      <aside>{{ t('Письмо моему Санте') }}</aside>
+      <h2 id="hint-heading">{{ t('Хочу сюрприз') }}</h2>
     </div>
     <span class="mini-stamp" aria-hidden="true">✦</span>
   </div>
   {% if surprise %}
-    <p>{{surprise.mood}} · {{surprise.interest}}</p>
-    {% if surprise.already %}<p>У меня уже есть: {{surprise.already}}</p>{% endif %}
+    <p>{{t(surprise.mood)}} · {{t(surprise.interest)}}</p>
+    {% if surprise.already %}<p>{{ t('У меня уже есть:') }} {{surprise.already}}</p>{% endif %}
   {% else %}
-    <p>Расскажите, что вам нравится. Сам подарок останется секретом.</p>
+    <p>{{ t('Расскажите, что вам нравится. Сам подарок останется секретом.') }}</p>
   {% endif %}
   <details class="hint-editor">
-    <summary>{{'Изменить подсказку' if surprise else 'Хочу сюрприз'}} <span aria-hidden="true">↗</span></summary>
+    <summary>{{t('Изменить подсказку') if surprise else t('Хочу сюрприз')}} <span aria-hidden="true">↗</span></summary>
     {% call form('surprise') %}
       <fieldset>
-        <legend>Чему вы больше обрадуетесь?</legend>
+        <legend>{{ t('Чему вы больше обрадуетесь?') }}</legend>
         <div class="choices">
         {% for mood in moods %}
-          <label><input type="radio" name="mood" value="{{mood}}" required {% if surprise and surprise.mood==mood %}checked{% endif %}><span>{{mood}}</span></label>
+          <label><input type="radio" name="mood" value="{{mood}}" required {% if surprise and surprise.mood==mood %}checked{% endif %}><span>{{t(mood)}}</span></label>
         {% endfor %}
         </div>
       </fieldset>
-      <label>Какое увлечение вам ближе?
+      <label>{{ t('Какое увлечение вам ближе?') }}
         <select name="interest" required>
-          <option value="">Выберите увлечение</option>
-          {% for interest in interests %}<option {% if surprise and surprise.interest==interest %}selected{% endif %}>{{interest}}</option>{% endfor %}
+          <option value="">{{ t('Выберите увлечение') }}</option>
+          {% for interest in interests %}<option value="{{interest}}" {% if surprise and surprise.interest==interest %}selected{% endif %}>{{t(interest)}}</option>{% endfor %}
         </select>
       </label>
-      <label>Что у вас уже есть? <small>По желанию</small>
-        <input name="already" maxlength="300" value="{{surprise.already if surprise else ''}}" placeholder="Например, цветные карандаши">
+      <label>{{ t('Что у вас уже есть?') }} <small>{{ t('По желанию') }}</small>
+        <input name="already" maxlength="300" value="{{surprise.already if surprise else ''}}" placeholder="{{ t('Например, цветные карандаши') }}">
       </label>
-      <button>Сохранить подсказку</button>
+      <button>{{ t('Сохранить подсказку') }}</button>
     {% endcall %}
-    {% if surprise %}{% call form('forget_hint') %}<button class="quiet">Удалить подсказку</button>{% endcall %}{% endif %}
+    {% if surprise %}{% call form('forget_hint') %}<button class="quiet">{{ t('Удалить подсказку') }}</button>{% endcall %}{% endif %}
   </details>
 </section>

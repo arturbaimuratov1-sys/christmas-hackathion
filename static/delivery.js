@@ -6,7 +6,7 @@ if (statusLine) {
         const response = await fetch(statusLine.dataset.delivery);
         if (response.status === 403) return;
         if (response.ok && (await response.json()).received) {
-          statusLine.textContent = "Ваш подарок получен ✓";
+          statusLine.textContent = statusLine.dataset.done;
           return;
         }
       }

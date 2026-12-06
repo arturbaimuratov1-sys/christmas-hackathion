@@ -1,8 +1,10 @@
 import os
+import json
 import secrets
 import segno
 from datetime import date, timedelta
 from pathlib import Path
+from urllib.parse import urlencode
 from urllib.parse import urlsplit
 
 from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
@@ -11,6 +13,32 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
 base = Path(__file__).resolve().parent
+KAZAKH = json.loads((base / "kk.json").read_text(encoding="utf-8"))
+
+def language():
+    return "kk" if request.cookies.get("konvert_language") == "kk" else "ru"
+
+def translate(text):
+    if language() == "ru":
+        return text
+    name, separator, series = text.partition(" · ")
+    if separator and series.isdigit():
+        return KAZAKH.get(name, name) + separator + series
+    return KAZAKH.get(text, text)
+
+def language_link(code):
+    return "?" + urlencode({**request.args, "lang": code})
+
+app.jinja_env.globals.update(t=translate, language=language, language_link=language_link)
+
+@app.before_request
+def select_language():
+    if request.method == "GET" and request.args.get("lang") in ("ru", "kk"):
+        query = urlencode([(k,v) for k,v in request.args.items(multi=True) if k != "lang"])
+        response = redirect(request.path + ("?" + query if query else ""))
+        response.set_cookie("konvert_language",request.args["lang"],max_age=31536000,
+                            httponly=True,samesite="Lax",secure=app.config["SESSION_COOKIE_SECURE"])
+        return response
 if os.getenv("SECRET_KEY"):
     app.secret_key = os.environ["SECRET_KEY"]
 else:
@@ -44,6 +72,9 @@ polls = table("gift_polls", col("message", Integer, unique=True, nullable=False)
               col("token", unique=True, nullable=False), col("first"), col("second"), col("answer"))
 mail = table("outbox", col("player", Integer), col("subject"))
 tags = table("gift_tags", col("pair", Integer, unique=True), col("token", unique=True), col("letter", Text))
+clues = table("parcel_riddles", col("pair", Integer, unique=True), col("riddle"), col("solution"))
+thanks = table("thank_you_cards", col("pair", Integer, unique=True), col("stamp"), col("body", Text))
+STAMPS = ("Северное сияние", "Первый снег", "Полярная звезда")
 marks = table("parcel_marks", col("pair", Integer, unique=True, nullable=False),
               col("game", Integer, nullable=False), col("slot", Integer, nullable=False),
               UniqueConstraint("game", "slot"))
@@ -176,14 +207,20 @@ def gift_tag(gid):
             # Serialize saves so repeated submissions keep the printed QR valid.
             c.execute(update(pairs).where(pairs.c.id==pair.id).values(bought=True))
             letter = field("letter", 1200)
+            riddle, solution = field("riddle",240), field("solution",120)
             if not letter:
                 flash("Добавьте несколько слов для получателя.")
+            elif bool(riddle) != bool(solution):
+                flash("У загадки должны быть и вопрос, и ответ.")
             else:
                 tag = one(c, tags, pair=pair.id)
                 if tag:
                     edit(c, tags, tag.id, letter=letter)
                 else:
                     add(c, tags, pair=pair.id, token=secrets.token_urlsafe(24), letter=letter)
+                c.execute(delete(clues).where(clues.c.pair==pair.id))
+                if riddle:
+                    add(c,clues,pair=pair.id,riddle=riddle,solution=solution)
             return redirect(url_for("gift_tag", gid=gid))
         tag = one(c, tags, pair=pair.id)
         address = None
@@ -193,7 +230,8 @@ def gift_tag(gid):
             address = origin.rstrip("/") + url_for("gift_letter", token=tag.token)
             qr = segno.make_qr(address, error="m").png_data_uri(scale=6, border=4)
         return render_template("gift.html", mode="tag", pair=pair, tag=tag, qr=qr,mark=parcel_mark(c,pair),
-                               address=address, recipient=one(c,users,id=pair.receiver).name)
+                               address=address, recipient=one(c,users,id=pair.receiver).name,
+                               clue=one(c,clues,pair=pair.id), card=one(c,thanks,pair=pair.id))
 
 @app.route("/letter/<token>", methods=["GET","POST"])
 def gift_letter(token):
@@ -208,9 +246,22 @@ def gift_letter(token):
         if not pair or pair.receiver != uid:
             return render_template("gift.html",mode="private"),403
         if request.method == "POST":
+            if request.form.get("send")=="thanks":
+                if not pair.received: abort(403)
+                stamp, body = field("stamp"), field("note",500)
+                if stamp not in STAMPS or not body:
+                    flash("Выберите марку и напишите пару слов.")
+                else:
+                    c.execute(update(pairs).where(pairs.c.id==pair.id).values(received=True))
+                    if not one(c,thanks,pair=pair.id):
+                        add(c,thanks,pair=pair.id,stamp=stamp,body=body)
+                        add(c,messages,pair=pair.id,sender=uid,body=f"Открытка «{stamp}»\n{body}")
+                        add(c,mail,player=pair.giver,subject="Вам пришла открытка от получателя!")
+                return redirect(url_for("gift_letter",token=token))
             edit(c,pairs,pair.id,received=True)
             return redirect(url_for("gift_letter",token=token))
-        return render_template("gift.html", mode="letter", pair=pair, tag=tag)
+        return render_template("gift.html", mode="letter", pair=pair, tag=tag,
+                               clue=one(c,clues,pair=pair.id),card=one(c,thanks,pair=pair.id),stamps=STAMPS)
 @app.get("/")
 @app.get("/g/<int:gid>")
 def home(gid=None):
@@ -299,6 +350,9 @@ def act(action):
                     .where((pairs.c.giver==uid)|(pairs.c.receiver==uid)))))
                 c.execute(delete(messages).where(messages.c.sender==uid))
                 c.execute(delete(tags).where(tags.c.pair.in_(select(pairs.c.id).where((pairs.c.giver==uid)|(pairs.c.receiver==uid)))))
+                for private_table in (clues,thanks):
+                    c.execute(delete(private_table).where(private_table.c.pair.in_(
+                        select(pairs.c.id).where((pairs.c.giver==uid)|(pairs.c.receiver==uid)))))
                 c.execute(delete(mail).where(mail.c.player==uid))
                 edit(c,users,uid,email=None,password="",name="Удалённый участник",avatar="✉")
                 session.clear()
@@ -393,6 +447,11 @@ def act(action):
     except ValueError as e:
         flash(str(e) if "Invalid isoformat" not in str(e) else "Проверьте даты.")
         if action=="join": gid=None
+        if action=="login": return redirect(url_for("home",auth="login"))
+    if gid and uid and action in ("wish","avoid","surprise","forget_hint"):
+        return redirect(url_for("home",gid=gid,_anchor="preferences"))
+    if gid and uid and action in ("block","unblock"):
+        return redirect(url_for("home",gid=gid,_anchor="players"))
     if gid and uid and action in ("message","poll","vote"):
         side = "in" if action=="vote" or action=="message" and field("side")=="in" else "out"
         return redirect(url_for("home",gid=gid,_anchor="chat-"+side))

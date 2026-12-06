@@ -1,10 +1,10 @@
 {% for msg in chat %}
-  <div class="msg">
-    <b>{{ 'Вы' if msg.sender == uid else ('Получатель' if side == 'out' else 'Ваш Санта') }}</b>
-    <span>{{ msg.body }}</span>
+  <div class="chat {{ 'chat-end' if msg.sender==uid else 'chat-start' }}">
+    <b class="chat-header">{{ t('Вы') if msg.sender == uid else (t('Получатель') if side == 'out' else t('Ваш Санта')) }}</b>
+    <div class="chat-bubble"><span>{{ msg.body }}</span>
     {% if msg.token %}
       {% if msg.answer %}
-        <p class="poll-result">✓ Выбор получателя · {{ msg.first if msg.answer == 'first' else msg.second }}</p>
+        <p class="poll-result">{{ t('✓ Выбор получателя ·') }} {{ msg.first if msg.answer == 'first' else msg.second }}</p>
       {% elif side == 'in' %}
         <form class="ballot" method="post" action="{{ url_for('act',action='vote') }}">
           <input type="hidden" name="gid" value="{{ gid }}">
@@ -14,8 +14,9 @@
           <button name="answer" value="second">{{ msg.second }}</button>
         </form>
       {% else %}
-        <p class="poll-result">{{ msg.first }} / {{ msg.second }} · Ждём ответ</p>
+        <p class="poll-result">{{ msg.first }} / {{ msg.second }} {{ t('· Ждём ответ') }}</p>
       {% endif %}
     {% endif %}
+    </div>
   </div>
 {% endfor %}

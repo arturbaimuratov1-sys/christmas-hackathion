@@ -9,11 +9,11 @@ async function updateTree() {
         const {lit, total} = await response.json();
         lamps.forEach((lamp, i) => lamp.classList.toggle("on", i < lit));
         const counter = document.querySelector("#received-count");
-        const text = `Подарки получены · ${lit} из ${total}`;
+        const text = `${scene.dataset.label} ${lit} ${scene.dataset.of} ${total}`;
         if (counter.textContent !== text) counter.textContent = text;
         if (lit === total) {
           document.querySelector("#treetop").classList.add("on");
-          document.querySelector("#tree-caption").textContent = "Все подарки нашли хозяев!";
+          document.querySelector("#tree-caption").textContent = scene.dataset.done;
           return;
         }
       }

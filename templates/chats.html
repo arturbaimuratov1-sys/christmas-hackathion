@@ -1,26 +1,26 @@
 <div class="grid" data-live-chats="{{ url_for('live_chats',gid=g.id) }}">
   {% for title,side,chat in chats %}
     <article id="chat-{{side}}">
-      <h2>{{ title }}</h2>
+      <h2>{{t(title)}}</h2>
       <div data-feed="{{ side }}" aria-live="polite">{% include 'chat_feed.html' %}</div>
       {% call form('message') %}
         <input type="hidden" name="side" value="{{side}}">
-        <label>Сообщение<textarea name="body" maxlength="2000" required></textarea></label><button>Отправить</button>
+        <label>{{ t('Сообщение') }}<textarea name="body" maxlength="2000" required></textarea></label><button>{{ t('Отправить') }}</button>
       {% endcall %}
       {% if side=='out' %}
-        <details class="quick-poll"><summary>Задать вопрос с выбором</summary>
+        <details class="quick-poll"><summary>{{ t('Задать вопрос с выбором') }}</summary>
           {% call form('poll') %}
-            <label>Что хотите узнать?<input name="question" maxlength="160" required placeholder="Что тебе интереснее попробовать?"></label>
-            <label>Первый вариант<input name="first" maxlength="80" required placeholder="Акварель"></label>
-            <label>Второй вариант<input name="second" maxlength="80" required placeholder="Пастель"></label>
-            <button>Спросить анонимно</button>
+            <label>{{ t('Что хотите узнать?') }}<input name="question" maxlength="160" required placeholder="{{ t('Что тебе интереснее попробовать?') }}"></label>
+            <label>{{ t('Первый вариант') }}<input name="first" maxlength="80" required placeholder="{{ t('Акварель') }}"></label>
+            <label>{{ t('Второй вариант') }}<input name="second" maxlength="80" required placeholder="{{ t('Пастель') }}"></label>
+            <button>{{ t('Спросить анонимно') }}</button>
           {% endcall %}
         </details>
       {% else %}
-        {% call form('received') %}<button {% if inc.received %}disabled{% endif %}>{{'✓ Получение отмечено' if inc.received else 'Я получил подарок'}}</button>{% endcall %}
+        {% call form('received') %}<button {% if inc.received %}disabled{% endif %}>{{t('✓ Получение отмечено') if inc.received else t('Я получил подарок')}}</button>{% endcall %}
       {% endif %}
     </article>
   {% endfor %}
 </div>
-<noscript><a href="">Обновить переписку</a></noscript>
+<noscript><a href="">{{ t('Обновить переписку') }}</a></noscript>
 <script defer src="/static/chats.js"></script>

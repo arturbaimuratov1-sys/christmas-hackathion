@@ -1,0 +1,8 @@
+<div class="display-settings">
+  <nav class="languages" aria-label="{{ t('Язык интерфейса') }}">
+    {% for code, label, name in [('ru','RU','Русский'),('kk','ҚАЗ','Қазақша')] %}
+      <a href="{{ language_link(code) }}" lang="{{code}}" hreflang="{{code}}" data-language aria-label="{{name}}" title="{{name}}" {% if language()==code %}aria-current="true"{% endif %}>{{label}}</a>
+    {% endfor %}
+  </nav>
+  <button hidden type="button" class="snow-switch" aria-pressed="false" data-snow><span aria-hidden="true">❄</span> {{ t('Снег') }}</button>
+</div>
