@@ -1,0 +1,18 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Подарочная почта · Конверт</title><link rel="stylesheet" href="/static/style.css">
+<header><a class="brand" href="/"><i aria-hidden="true">✉</i>Конверт</a></header><main class="gift-main">
+{% if mode=="private" %}<article><h1>Личное письмо</h1><p>Открыть его может только получатель подарка. Проверьте, под каким аккаунтом вы вошли.</p><a href="/">Мой аккаунт</a></article>
+{% elif mode=="letter" %}
+<article class="gift-letter"><aside>Почта Тайного Санты</aside><h1>Письмо к подарку</h1><p class="handwritten">{{tag.letter}}</p>
+{% if pair.received %}<strong>Подарок у вас ✓</strong>{% else %}<form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><button>Подарок у меня</button></form>{% endif %}</article>
+<a class="back" href="/g/{{pair.game}}">← В игру</a>
+{% else %}
+<a class="back" href="/g/{{pair.game}}">← В игру</a>
+{% for f in get_flashed_messages() %}<p role="alert">{{f}}</p>{% endfor %}
+{% if tag %}<article class="print-tag"><div><aside>От Тайного Санты</aside><h2>Для {{recipient}}</h2><p>Здесь письмо к твоему подарку. Наведи камеру на код.</p></div><img src="{{qr}}" alt="QR-код личного письма"></article>
+<div class="print-actions"><button onclick="window.print()">Напечатать бирку</button><a href="{{address}}">Ссылка на письмо</a></div>
+<h3 data-delivery="{{url_for('delivery',gid=pair.game)}}">{{'Ваш подарок получен' if pair.received else 'Ожидает вручения'}}</h3><script defer src="/static/delivery.js"></script>
+{% endif %}
+<article class="letter-editor"><aside>Кому · {{recipient}}</aside><h2>{{'Изменить письмо' if tag else 'Подготовить подарок'}}</h2>
+<form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label>Личное письмо получателю<textarea name="letter" rows="5" maxlength="1200" required placeholder="Почему вы выбрали этот подарок?">{{tag.letter if tag else ''}}</textarea></label><button>{{'Сохранить изменения' if tag else 'Создать бирку с QR-кодом'}}</button></form></article>
+{% endif %}</main></html>
