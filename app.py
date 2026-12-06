@@ -44,7 +44,52 @@ polls = table("gift_polls", col("message", Integer, unique=True, nullable=False)
               col("token", unique=True, nullable=False), col("first"), col("second"), col("answer"))
 mail = table("outbox", col("player", Integer), col("subject"))
 tags = table("gift_tags", col("pair", Integer, unique=True), col("token", unique=True), col("letter", Text))
+marks = table("parcel_marks", col("pair", Integer, unique=True, nullable=False),
+              col("game", Integer, nullable=False), col("slot", Integer, nullable=False),
+              UniqueConstraint("game", "slot"))
 meta.create_all(engine)
+
+# Original star charts. A written name also works on a monochrome printer.
+CHARTS = (
+    ("Лиса", ((8,12),(29,24),(50,12),(46,35),(29,47),(12,34),(8,12))),
+    ("Парус", ((10,39),(30,7),(31,39),(48,38),(38,48),(18,48),(10,39))),
+    ("Корона", ((5,17),(17,29),(30,8),(42,29),(55,17),(48,42),(12,42),(5,17))),
+    ("Лебедь", ((6,31),(22,37),(38,27),(46,10),(54,15),(46,10),(36,38),(22,42),(6,31))),
+    ("Ключ", ((6,30),(14,21),(23,28),(16,37),(6,30),(14,21),(42,7),(46,14),(53,10))),
+    ("Комета", ((5,43),(34,18),(39,7),(45,15),(55,17),(47,23),(44,32),(37,25),(12,48))),
+    ("Колокол", ((9,39),(16,30),(18,17),(30,9),(42,17),(44,30),(51,39),(9,39),(30,47))),
+    ("Маяк", ((14,45),(21,23),(21,14),(30,6),(39,14),(39,23),(46,45),(14,45))),
+)
+
+def parcel_mark(c, pair):
+    mark = one(c, marks, pair=pair.id)
+    if mark is None:
+        # One transaction assigns all parcels, including games drawn before this feature.
+        c.execute(update(games).where(games.c.id==pair.game).values(drawn=True))
+        mark = one(c, marks, pair=pair.id)
+        if mark is None:
+            group_pairs = rows(c, pairs, game=pair.game)
+            slots = list(range(len(group_pairs)))
+            secrets.SystemRandom().shuffle(slots)
+            for item, slot in zip(group_pairs, slots):
+                add(c, marks, pair=item.id, game=pair.game, slot=slot)
+            mark = one(c, marks, pair=pair.id)
+    series, shape = divmod(mark.slot, len(CHARTS))
+    name, points = CHARTS[shape]
+    return {"name": name if not series else f"{name} · {series+1}", "points": points}
+
+@app.get("/g/<int:gid>/tree")
+@app.get("/g/<int:gid>/tree/counts")
+def shared_tree(gid):
+    with engine.begin() as c:
+        game = one(c, games, id=gid)
+        if not game or not game.drawn or not one(c,members,game=gid,player=session.get("uid")):
+            abort(403)
+        total, lit = c.execute(select(func.count(),func.count().filter(pairs.c.received.is_(True)))
+                               .select_from(pairs).where(pairs.c.game==gid)).one()
+        if request.path.endswith("/counts"):
+            return {"total":total,"lit":lit}
+        return render_template("tree.html",game=game,total=total,lit=lit)
 def rows(c,t,**where):
     return c.execute(select(t).filter_by(**where).order_by(t.c.id)).mappings().all()
 def one(c,t,**where):
@@ -147,7 +192,7 @@ def gift_tag(gid):
             origin = os.getenv("PUBLIC_URL") or request.url_root
             address = origin.rstrip("/") + url_for("gift_letter", token=tag.token)
             qr = segno.make_qr(address, error="m").png_data_uri(scale=6, border=4)
-        return render_template("gift.html", mode="tag", pair=pair, tag=tag, qr=qr,
+        return render_template("gift.html", mode="tag", pair=pair, tag=tag, qr=qr,mark=parcel_mark(c,pair),
                                address=address, recipient=one(c,users,id=pair.receiver).name)
 
 @app.route("/letter/<token>", methods=["GET","POST"])
@@ -206,6 +251,7 @@ def home(gid=None):
             if g.drawn:
                 out=one(c,pairs,game=gid,giver=uid)
                 inc=one(c,pairs,game=gid,receiver=uid)
+                ctx["my_mark"] = parcel_mark(c,inc)
                 target=one(c,members,game=gid,player=out.receiver)
                 ctx["hint"] = one(c,surprises,member=target.id)
                 ctx.update(recipient=names[out.receiver],target=target,tw=rows(c,wishes,member=target.id),out=out,inc=inc,chats=conversations(c,out,inc), gid=gid, uid=uid)

@@ -9,10 +9,13 @@
 {% else %}
 <a class="back" href="/g/{{pair.game}}">← В игру</a>
 {% for f in get_flashed_messages() %}<p role="alert">{{f}}</p>{% endfor %}
-{% if tag %}<article class="print-tag"><div><aside>От Тайного Санты</aside><h2>Для {{recipient}}</h2><p>Здесь письмо к твоему подарку. Наведи камеру на код.</p></div><img src="{{qr}}" alt="QR-код личного письма"></article>
-<div class="print-actions"><button onclick="window.print()">Напечатать бирку</button><a href="{{address}}">Ссылка на письмо</a></div>
+{% if tag %}<article class="print-tag"><div><aside>От Тайного Санты</aside>{% include 'parcel_stars.html' %}<h2>{{mark.name}}</h2><p>Совпало созвездие? Открой письмо по QR-коду.</p></div><img src="{{qr}}" alt="QR-код личного письма"></article>
+{% if request.args.get('show') == '1' %}
+<a class="back" href="{{url_for('gift_tag',gid=pair.game)}}">← К письму</a>
+{% else %}
+<div class="print-actions"><a href="{{url_for('gift_tag',gid=pair.game,show=1)}}">Показать только бирку</a><button onclick="window.print()">Напечатать бирку</button><a href="{{address}}">Ссылка на письмо</a></div>
 <h3 data-delivery="{{url_for('delivery',gid=pair.game)}}">{{'Ваш подарок получен' if pair.received else 'Ожидает вручения'}}</h3><script defer src="/static/delivery.js"></script>
-{% endif %}
-<article class="letter-editor"><aside>Кому · {{recipient}}</aside><h2>{{'Изменить письмо' if tag else 'Подготовить подарок'}}</h2>
-<form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label>Личное письмо получателю<textarea name="letter" rows="5" maxlength="1200" required placeholder="Почему вы выбрали этот подарок?">{{tag.letter if tag else ''}}</textarea></label><button>{{'Сохранить изменения' if tag else 'Создать бирку с QR-кодом'}}</button></form></article>
+{% endif %}{% endif %}
+{% if not tag or request.args.get("show") != "1" %}<article class="letter-editor"><aside>Кому · {{recipient}}</aside><h2>{{'Изменить письмо' if tag else 'Подготовить подарок'}}</h2>
+<form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label>Личное письмо получателю<textarea name="letter" rows="5" maxlength="1200" required placeholder="Почему вы выбрали этот подарок?">{{tag.letter if tag else ''}}</textarea></label><button>{{'Сохранить изменения' if tag else 'Создать бирку с QR-кодом'}}</button></form></article>{% endif %}
 {% endif %}</main></html>

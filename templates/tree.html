@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ёлка вручения · Конверт</title><link rel="stylesheet" href="/static/style.css">
+<main class="tree-screen" data-counts="{{ request.path }}/counts">
+  <a class="tree-back" href="{{url_for('home',gid=game.id)}}">← В игру</a>
+  <aside>{{game.title}}</aside><h1>Ёлка вручения</h1>
+  <svg class="group-tree" viewBox="0 0 360 302" role="img" aria-label="Новогодняя ёлка с огнями">
+    <ellipse cx="180" cy="286" rx="120" ry="5" fill="#aac8ad" opacity=".25"/>
+    <path d="M171 247h18v37h-18z" fill="#be936c"/>
+    <path d="M180 34 115 124 143 119 86 192 119 185 53 267Q180 290 307 267L241 185 274 192 217 119 245 124Z" fill="#397560" stroke="#a1bb97" stroke-width="2"/>
+    <path d="M120 124Q182 141 239 125M91 191Q180 218 267 193M63 261Q180 291 299 261" fill="none" stroke="#9eb694" stroke-width="2"/>
+    {% for i in range(total) %}
+      {% set depth=((i+0.5)/total)**0.62 %}
+      {% set x=180+(((i*0.618034+0.5)%1)*2-1)*(12+86*depth) %}
+      <circle data-lamp="{{i}}" class="lamp {{'on' if i<lit}}" cx="{{x}}" cy="{{66+191*depth}}" r="{{6 if total<25 else 3}}"/>
+    {% endfor %}
+    <path id="treetop" class="{{'on' if lit==total}}" d="m180 8 5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1z"/>
+  </svg>
+  <h2 aria-live="polite" id="received-count">Подарки получены · {{lit}} из {{total}}</h2>
+  <p id="tree-caption">{{'Все подарки нашли хозяев!' if total==lit else 'Каждый полученный подарок зажигает один огонёк.'}}</p>
+</main>
+<script defer src="/static/tree.js"></script></html>
